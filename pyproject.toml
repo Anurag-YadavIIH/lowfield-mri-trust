@@ -1,0 +1,49 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "lfmri"
+version = "0.1.0"
+description = "Undersampled 0.3T brain MRI reconstruction with checks for lost lesions"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26",
+    "h5py>=3.10",
+    "pydantic>=2.6",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+# Kaggle already ships torch, so it is not a core dependency.
+nn = ["torch>=2.5"]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[project.scripts]
+lfmri = "lfmri.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/lfmri"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+# Laptop only: the GTX 1050 (Pascal) needs the CUDA 12.6 wheels.
+[tool.uv]
+cache-dir = ".cache/uv"
+
+[tool.uv.sources]
+torch = { index = "pytorch-cu126" }
+
+[[tool.uv.index]]
+name = "pytorch-cu126"
+url = "https://download.pytorch.org/whl/cu126"
+explicit = true

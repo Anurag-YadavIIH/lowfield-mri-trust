@@ -1,0 +1,13 @@
+# Small image-domain U-Net. Size and epochs are provisional until the timing test.
+name: unet
+model:
+  kind: unet
+  channels: 16
+  pools: 4
+masks:
+  accelerations: [2, 4]
+  center_fractions: [0.16, 0.08]
+train:
+  epochs: 30
+  batch_size: 4
+  lr: 0.001

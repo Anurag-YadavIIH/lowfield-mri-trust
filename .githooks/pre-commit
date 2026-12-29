@@ -1,0 +1,19 @@
+#!/bin/sh
+# Block credentials, data files and large files. Enable: git config core.hooksPath .githooks
+bad=0
+
+for f in $(git diff --cached --name-only --diff-filter=ACM); do
+    case "$f" in
+        *kaggle.json|*access_token|*.env|*.h5|*.zip|*.npy|*.pt|*.pth|*.ckpt|paths.local.yaml)
+            echo "blocked file: $f"; bad=1 ;;
+    esac
+    size=$(git cat-file -s ":$f")
+    if [ "$size" -gt 5000000 ]; then echo "over 5 MB: $f"; bad=1; fi
+done
+
+# Print only file names, never the matching line, so a secret is not echoed.
+pattern='"key"[[:space:]]*:[[:space:]]*"[0-9a-f]{32}"|KAGGLE_(KEY|API_TOKEN)[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9_]{16,}|KGAT_[A-Za-z0-9]{16,}|hf_[A-Za-z0-9]{30,}|gh[pousr]_[A-Za-z0-9]{30,}'
+hits=$(git grep --cached -lE "$pattern")
+if [ -n "$hits" ]; then echo "possible credential in: $hits"; bad=1; fi
+
+exit $bad

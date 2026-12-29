@@ -1,0 +1,14 @@
+# Small unrolled network. Drop to 4 cascades if the timing test gives under 15 epochs.
+name: unrolled
+model:
+  kind: unrolled
+  cascades: 6
+  channels: 8
+  pools: 4
+masks:
+  accelerations: [2, 4]
+  center_fractions: [0.16, 0.08]
+train:
+  epochs: 30
+  batch_size: 4
+  lr: 0.001

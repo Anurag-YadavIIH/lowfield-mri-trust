@@ -1,0 +1,20 @@
+# Each job is a list of commands run from the repo root on Kaggle.
+# gpu: false costs no GPU quota.
+prepare-data:
+  title: lfmri prepare data
+  gpu: false
+  timeout_hours: 11
+  sources: []
+  commands:
+    - lfmri prepare --work /tmp/m4raw --dest /kaggle/working/m4raw
+
+check:
+  title: lfmri check
+  gpu: true
+  timeout_hours: 0.3
+  sources: [lfmri-prepare-data]
+  commands:
+    - lfmri paths
+    - lfmri config configs/unet.yaml
+    - lfmri config configs/unrolled.yaml
+    - nvidia-smi --query-gpu=name,memory.total --format=csv
