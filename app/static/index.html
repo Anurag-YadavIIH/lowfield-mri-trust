@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Can you trust this scan?</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: #f9f9f9; --card: #ffffff; --ink: #191919; --soft: #666666; --line: #e1e1e1;
+    --accent: #2370cd; --flag: #f47230; --note: #fff4e5; --note-ink: #6b3a00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0b0b0b; --card: #191919; --ink: #efefef; --soft: #9c9c9c; --line: #303030;
+      --accent: #6aabf1; --flag: #e76624; --note: #33230f; --note-ink: #ffd9a8;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink);
+         font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 8px; }
+  h2 { font-size: 15px; margin: 0 0 8px; }
+  p { margin: 0 0 12px; }
+  .lead { max-width: 68ch; color: var(--soft); }
+  .note { background: var(--note); color: var(--note-ink); border-radius: 8px;
+          padding: 10px 14px; margin: 16px 0; }
+  .controls { display: flex; flex-wrap: wrap; gap: 14px 18px; margin: 20px 0; }
+  label { font-size: 13px; color: var(--soft); display: grid; gap: 4px; }
+  select { font: inherit; font-size: 15px; color: var(--ink); background: var(--card);
+           border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; min-height: 44px; }
+  select:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .check { display: flex; align-items: center; gap: 8px; min-height: 44px; align-self: end;
+           font-size: 15px; color: var(--ink); }
+  .check input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .images { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; }
+  figure { margin: 0; }
+  .frame { position: relative; aspect-ratio: 1; background: #000; border-radius: 8px; overflow: hidden; }
+  .frame img, .frame svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  figcaption { font-size: 13px; color: var(--soft); margin-top: 6px; }
+  .verdict { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 22px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .value { font-size: 26px; font-weight: 600; line-height: 1.2; }
+  .card p { font-size: 14px; color: var(--soft); margin: 4px 0 0; }
+  .busy { opacity: .45; transition: opacity .15s; }
+  footer { margin-top: 32px; font-size: 13px; color: var(--soft); max-width: 75ch; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Can you trust this scan?</h1>
+  <p class="lead">Scanning fewer lines makes low-field MRI faster, but small lesions can fade.
+    Add a synthetic lesion to a real scan, speed the scan up, and see whether the usual
+    quality score notices.</p>
+  <p class="note" id="rehearsal" hidden>These are test models trained on two people for a few
+    minutes. They show how the page works. Do not read anything into the images or numbers.</p>
+
+  <div class="controls">
+    <label>Scan <select id="case"></select></label>
+    <label>Method <select id="method"></select></label>
+    <label>Speed-up <select id="acc"></select></label>
+    <label>Lesion <select id="size"></select></label>
+    <label>Signal change <select id="level"></select></label>
+    <label class="check"><input type="checkbox" id="mark"> Show where the lesion is</label>
+    <label class="check"><input type="checkbox" id="flags" checked> Show flagged areas</label>
+  </div>
+
+  <div id="result" aria-live="polite">
+    <div class="images">
+      <figure>
+        <div class="frame"><img id="reference" alt="Reference image from the full scan"><svg viewBox="0 0 256 256" aria-hidden="true"></svg></div>
+        <figcaption>Reference: average of full scans, lesion included</figcaption>
+      </figure>
+      <figure>
+        <div class="frame"><img id="reconstruction" alt="Image reconstructed from the faster scan"><img id="overlay" alt=""><svg viewBox="0 0 256 256" aria-hidden="true"></svg></div>
+        <figcaption id="caption">Reconstruction from the faster scan</figcaption>
+      </figure>
+    </div>
+    <div class="verdict">
+      <section class="card"><h2>Quality score (SSIM)</h2><div class="value" id="ssim">–</div><p id="ssim-text"></p></section>
+      <section class="card"><h2>Lesion contrast kept</h2><div class="value" id="kept">–</div><p id="kept-text"></p></section>
+      <section class="card"><h2>Model disagreement at the lesion</h2><div class="value" id="flag">–</div><p id="flag-text"></p></section>
+    </div>
+  </div>
+
+  <footer>
+    <p><strong>Research demo, not for medical use.</strong> The scans are from healthy volunteers and
+      the lesions are simulated. Nothing you do here is uploaded or stored.</p>
+    <p>Data: <a href="https://doi.org/10.5281/zenodo.8056074">M4Raw</a>, CC BY 4.0, repacked.
+      Code: <a href="https://github.com/Anurag-YadavIIH/lowfield-mri-trust">lowfield-mri-trust</a>.</p>
+  </footer>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const percent = (x, d = 0) => (100 * x).toFixed(d) + "%";
+let options, latest = 0, current = null;
+
+function fill(select, items, chosen) {
+  select.replaceChildren(...items.map(([value, text]) => new Option(text, value, false, String(value) === String(chosen))));
+}
+
+function fillLevels() {
+  const contrast = options.cases.find(c => c.id === $("case").value).contrast;
+  const words = ["faint", "medium", "strong"];
+  fill($("level"), options.changes[contrast].map((x, i) => [i, `${words[i]} (${x > 0 ? "+" : "−"}${Math.abs(x)}%)`]), $("level").value || 1);
+}
+
+function draw() {
+  $("overlay").hidden = !(current?.flags && $("flags").checked);
+  for (const svg of document.querySelectorAll("svg")) {
+    svg.replaceChildren();
+    if (!current?.lesion || !$("mark").checked) continue;
+    const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    const [y, x] = current.lesion.center;
+    const settings = { cx: x + .5, cy: y + .5, r: current.lesion.size_mm / 2 / .9375 + 5, fill: "none", stroke: "#6aabf1", "stroke-width": 1.2 };
+    for (const [k, v] of Object.entries(settings)) circle.setAttribute(k, v);
+    svg.append(circle);
+  }
+}
+
+function show(r) {
+  current = r;
+  $("reference").src = r.reference;
+  $("reconstruction").src = r.reconstruction;
+  if (r.flags) $("overlay").src = r.flags; else $("overlay").removeAttribute("src");
+  $("caption").textContent = r.flags
+    ? `Reconstruction. Orange: the three models disagree more than usual (${percent(r.flagged_share)} of the head)`
+    : "Reconstruction from the faster scan. This method gives no disagreement map";
+  const good = r.ssim >= r.good_ssim;
+  $("ssim").textContent = r.ssim.toFixed(3);
+  $("ssim-text").textContent = `${good ? "Good" : "Below typical"}: a typical slice scores ${r.good_ssim.toFixed(3)} with this method.`;
+  const l = r.lesion;
+  $("kept").textContent = l ? percent(l.kept) : "–";
+  $("kept-text").textContent = !l ? "No lesion added."
+    : !l.visible ? "This lesion is too faint to see even in the reference."
+    : l.lost ? (good ? "Lost, although the quality score is good." : "Lost: less than half of its contrast is left.")
+    : "Still there: at least half of its contrast is left.";
+  const measured = l && l.disagreement !== undefined;
+  $("flag").textContent = measured ? (l.flagged ? "Flagged" : "Not flagged") : "–";
+  $("flag-text").textContent = !measured ? (l ? "Only the networks give a disagreement score." : "No lesion added.")
+    : l.lost && !l.flagged ? "The models agree with each other, so the loss goes unnoticed."
+    : l.lost ? "The models disagree here, which warns about the loss."
+    : l.flagged ? "The models disagree here although the lesion is still there."
+    : "No warning, and none is needed.";
+  draw();
+}
+
+async function run() {
+  const ticket = ++latest;
+  $("result").classList.add("busy");
+  $("level").disabled = $("size").value === "0";
+  const query = new URLSearchParams({ case: $("case").value, method: $("method").value,
+    acc: $("acc").value, size: $("size").value, level: $("level").value });
+  try {
+    const response = await fetch("api/run?" + query);
+    if (!response.ok) throw new Error(response.status);
+    const result = await response.json();
+    if (ticket === latest) show(result);
+  } catch (error) {
+    if (ticket === latest) $("caption").textContent = "The reconstruction failed. Change a setting to try again.";
+  }
+  if (ticket === latest) $("result").classList.remove("busy");
+}
+
+(async () => {
+  options = await (await fetch("api/options")).json();
+  $("rehearsal").hidden = !options.rehearsal;
+  fill($("case"), options.cases.map(c => [c.id, c.label]));
+  fill($("method"), options.methods.map(m => [m.id, m.label]));
+  fill($("acc"), options.accelerations.map(a => [a, a + "x"]), 4);
+  fill($("size"), [[0, "None"], ...options.sizes_mm.map(s => [s, s + " mm"])], 3);
+  fillLevels();
+  $("case").addEventListener("change", () => { fillLevels(); run(); });
+  for (const id of ["method", "acc", "size", "level"]) $(id).addEventListener("change", run);
+  for (const id of ["mark", "flags"]) $(id).addEventListener("change", draw);
+  run();
+})();
+</script>
+</body>
+</html>

@@ -38,6 +38,15 @@ def cmd_download(args) -> None:
     print(download(ARCHIVES[args.subset], _paths(args).data_root / "zips"))
 
 
+def cmd_extract(args) -> None:
+    from .data.zenodo import ARCHIVES, extract
+
+    root = _paths(args).data_root
+    folder = root / "m4raw" / args.subset
+    written, total = extract(root / "zips" / ARCHIVES[args.subset].name, folder)
+    print(f"{folder}: {written} files written, {total - written} already there")
+
+
 def cmd_repack(args) -> None:
     from .data.repack import repack
 
@@ -55,6 +64,7 @@ def cmd_prepare(args) -> None:
     import zipfile
 
     from .data.repack import repack
+    from .data.shards import write_shifts
     from .data.zenodo import ARCHIVES, download, extract_members
 
     work = Path(args.work)
@@ -66,6 +76,32 @@ def cmd_prepare(args) -> None:
         archive.unlink()
     manifest = repack(sorted((work / "h5").glob("*.h5")), Path(args.dest))
     print(f"{len(manifest['volumes'])} volumes in {len(manifest['shards'])} shards")
+    print(f"{len(write_shifts(args.dest))} repetition pairs aligned")
+
+
+def cmd_shifts(args) -> None:
+    from .data.shards import write_shifts
+
+    print(f"{len(write_shifts(args.folder, args.device))} repetition pairs aligned")
+
+
+def cmd_train(args) -> None:
+    import time
+
+    started = time.monotonic()
+    from .train import train
+
+    paths = _paths(args)
+    config = load_config(args.file, seed=args.seed)
+    train(
+        config,
+        Path(args.shards) if args.shards else paths.data_root,
+        paths.out_root / config.name / f"seed{config.seed}",
+        resume_from=Path(args.resume_from) if args.resume_from else None,
+        workers=args.workers,
+        started=started,
+        log=lambda text: print(text, flush=True),
+    )
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -85,6 +121,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("subset", choices=["train", "val", "test", "motion"])
     p.set_defaults(run=cmd_download)
 
+    p = sub.add_parser("extract", help="unpack a downloaded archive for evaluation")
+    p.add_argument("subset", choices=["val", "test", "motion"])
+    p.set_defaults(run=cmd_extract)
+
     p = sub.add_parser("repack", help="write training shards from train/val H5 files")
     p.add_argument("source")
     p.add_argument("dest")
@@ -95,6 +135,19 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--work", required=True)
     p.add_argument("--dest", required=True)
     p.set_defaults(run=cmd_prepare)
+
+    p = sub.add_parser("shifts", help="measure the shifts between repetitions of a dataset")
+    p.add_argument("folder", help="folder with manifest.json")
+    p.add_argument("--device", default="cpu")
+    p.set_defaults(run=cmd_shifts)
+
+    p = sub.add_parser("train", help="train one model; continues last.pt if there is one")
+    p.add_argument("file")
+    p.add_argument("--seed", type=int)
+    p.add_argument("--shards", help="folder with manifest.json, if not the data root")
+    p.add_argument("--resume-from", help="output folder of an earlier session")
+    p.add_argument("--workers", type=int, help="override without changing the experiment")
+    p.set_defaults(run=cmd_train)
 
     args = parser.parse_args(argv)
     args.run(args)

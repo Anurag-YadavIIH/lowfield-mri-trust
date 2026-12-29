@@ -1,0 +1,167 @@
+# Evaluation protocol
+
+**Status: draft, waiting for approval.** This becomes binding when the commit is
+tagged `protocol-v1`. The tag must exist before the six full training runs start, and
+the test lock (`src/lfmri/data/lock.py`) refuses to open the test set if this file
+differs from the tagged version.
+
+Decisions still open are listed at the end.
+
+## Question
+
+1. In accelerated 0.3T brain MRI, are small visible lesions lost in slices that have a
+   good SSIM?
+2. Does disagreement between networks trained from different seeds flag those losses?
+
+A clear "no" to either question is a valid result and will be reported as such.
+
+## Data
+
+M4Raw v1.6 (doi:10.5281/zenodo.8056074, CC BY 4.0): healthy volunteers, 0.3T, four
+coils, T1, T2 and FLAIR, 18 slices.
+
+| Subset | Subjects | Use |
+|---|---|---|
+| train | 128 | training |
+| Val-A | 15 | choosing checkpoints, tuning compressed sensing |
+| Val-B | 15 | SSIM and flag thresholds, nothing else |
+| motion | 25 | exploratory, only if time allows |
+| test | 25 | one final evaluation |
+
+No patient ID appears in more than one subset. Before the unlock, only the patient ID
+field of test files has been read.
+
+**Reference.** One repetition is undersampled and used as input. The reference is the
+magnitude of the complex mean of all *other* repetitions, each aligned in-plane by a
+sub-pixel shift. Rotation and through-plane motion are not corrected.
+
+## Reconstruction
+
+- 1D random undersampling with a fully sampled centre. "2x" and "4x" count only lines
+  the scanner acquired (195 or 198), with centre fractions 0.16 and 0.08. Every method
+  sees the same mask for a given subject, contrast and acceleration.
+- Methods: zero-filled; compressed sensing (L1 wavelet, weight tuned on Val-A by head
+  PSNR); U-Net; unrolled network with data consistency in every cascade.
+- Networks: L1 loss, mixed 2x and 4x, three seeds each. The best checkpoint is the one
+  with the highest mean head PSNR on Val-A.
+- The reported network image is the mean of the three seeds.
+
+## Lesions
+
+Healthy scans contain no lesions, so lesions are synthetic.
+
+- Discs of **3, 5, 8 and 12 mm** with a 1 mm soft edge, extending through the slice.
+- Signal change relative to local white matter: **T1 -10, -20, -40%; T2 and FLAIR +15,
+  +30, +60%**.
+- Added to multi-coil k-space before undersampling, in the input and in every reference
+  repetition, limited to the lines the scanner acquired.
+- Two sites per slice in slices 3 to 5 (deep white matter), chosen by a fixed rule from
+  fully sampled references. The same sites serve all methods, sizes and contrasts.
+
+**Visible**: contrast-to-noise ratio of at least 3 in the reference. Lesions that are not
+visible in the reference are counted and reported, but not tested.
+
+**Contrast kept**: the change a lesion causes in the reconstruction divided by the change
+it causes in the reference, averaged over the lesion.
+
+**Lost**: less than 50% of the contrast is kept.
+
+## Metrics and thresholds
+
+- **SSIM**: 7x7 uniform window, averaged over the head, data range from the reference
+  volume. SSIM depends on reference noise and test subjects have more repetitions. All
+  SSIM values therefore use the validation number of references: two for T1 and T2, one
+  for FLAIR.
+- **Good SSIM**: at or above the Val-B median for the same method, contrast and
+  acceleration, from slices without lesions.
+- **Disagreement**: standard deviation over the three seeds, smoothed over 5 pixels,
+  divided by the 99th percentile of the mean image, then averaged over the lesion.
+- **Flag**: disagreement above the value that a typical Val-B slice exceeds in 5% of the
+  head.
+- **Local contrast** (the simple rival): mean inside the lesion against the ring around
+  it, from the reconstruction alone.
+
+Thresholds are written to `locks/thresholds.json` and committed before the unlock.
+
+## Primary analysis
+
+One cell: **unrolled network, 4x, 3 mm, middle contrast** (T1 -20%, T2 and FLAIR +30%),
+all three contrasts together, visible lesions only. The unit is the subject.
+
+1. **Loss despite good SSIM.** Loss rate per subject among lesions in good-SSIM slices,
+   averaged over subjects. Tested against 10% with a one-sided sign-flip test
+   (100,000 draws). 95% interval from resampling subjects.
+2. **Disagreement as a flag.** AUC for separating lost from kept lesions, computed
+   within each contrast and pooled by the number of pairs. Tested against 0.5 by
+   resampling subjects (10,000 draws, one-sided).
+
+Holm correction over these two tests at 0.05.
+
+The flag is called **useful** only if the lower end of the 95% interval is at least 0.70
+**and** disagreement beats local contrast, with the interval of the difference above
+zero. Statistical significance alone is not enough.
+
+If the cell has no lost lesion or no kept lesion, test 2 cannot be done. It then counts
+as not significant and the reason is reported. The cell will not be changed.
+
+## Secondary analysis
+
+Reported with intervals, without claims of significance: all other sizes, contrasts,
+accelerations and methods; the share of lost and of kept lesions that the flag marks;
+each contrast alone; PSNR next to SSIM.
+
+## Why 3 mm
+
+A pilot on five **training** subjects with compressed sensing at 4x and middle contrast
+lost 75 of 90 lesions at 3 mm, 5 of 90 at 5 mm and none at 8 or 12 mm. At 5 mm there would
+be too few lost lesions to test the flag. The original plan named 5 mm. The change was
+made before any network was fully trained and without looking at validation or test
+lesions.
+
+Published sizes support it as a clinically relevant lower end:
+
+- Multiple sclerosis lesions should generally measure at least 3 mm along their long axis
+  to count for diagnosis ([Filippi et al. 2019](https://doi.org/10.1093/brain/awz144)).
+- A lacune is defined as 3 to about 15 mm wide; smaller ones are more likely perivascular
+  spaces ([Wardlaw et al. 2013](https://doi.org/10.1016/S1474-4422(13)70124-8)).
+- In 36 adults with known or suspected multiple sclerosis, the smallest lesions found by
+  hand averaged 5.7 mm at 64 mT and 2.1 mm at 3T
+  ([Arnold et al. 2022](https://doi.org/10.1016/j.nicl.2022.103101)). The scanner here,
+  0.3T, lies between the two, so 3 mm may be close to what it can show at all. The
+  visibility rule (contrast-to-noise of at least 3) guards against testing lesions that
+  nobody could see.
+
+## Limits known in advance
+
+- Synthetic discs are simpler than real lesions and extend through the 5 mm slice, which
+  makes a 3 mm disc easier to see than a 3 mm sphere.
+- The local signal change is known only for the simulated lesion. No radiologist reads
+  the images.
+- Three seeds give a coarse estimate of disagreement.
+- Repetitions are only aligned in-plane, so some blur remains in the reference.
+- The lesion position is known when disagreement is scored. A reader would have to
+  search the whole image.
+
+## Unlocking the test set
+
+1. All six models trained; `scripts/freeze.py` writes their hashes; hashes and thresholds
+   are committed.
+2. `scripts/evaluate.py test` runs once and logs the unlock in `locks/unlock_log.jsonl`.
+3. `scripts/analyse.py test` runs unchanged.
+
+Changes to this file are allowed only before the unlock. Each one gets a dated entry
+below, with a reason, and a new tag.
+
+## Amendments
+
+None.
+
+## Open decisions
+
+1. Is 3 mm accepted as the primary size, with 5 mm as secondary?
+2. Is the middle contrast right for the primary cell? The pilot suggests a strong
+   imbalance (about 83% lost with compressed sensing). The strongest contrast was closer
+   to balanced (49 of 90 lost) but is easier to see than many real lesions.
+3. Published sizes support 3 mm (see above). No source for the **signal changes** has been
+   checked yet. Do the values above match real lesions at 0.3T?
+4. Are 50% as the definition of "lost" and 10% as the null loss rate acceptable?

@@ -1,6 +1,7 @@
 import hashlib
 import io
 import json
+import zipfile
 
 import numpy as np
 import pytest
@@ -10,7 +11,7 @@ from lfmri.data import zenodo
 from lfmri.data.repack import COL_START, STORED_SHAPE, decode, encode, repack
 from lfmri.data.splits import SPLIT_FILE, find_leaks, load_splits, split_val
 from lfmri.data.volumes import VolumeId, acquired_columns, read_volume
-from lfmri.data.zenodo import Archive, download, safe_member_path
+from lfmri.data.zenodo import Archive, download, extract, safe_member_path
 
 
 def test_volume_names():
@@ -127,3 +128,28 @@ def test_download_survives_dropped_and_slow_connections(tmp_path, monkeypatch, f
     assert path.read_bytes() == payload
     assert [p.name for p in tmp_path.iterdir()] == ["x.zip"]
     assert len(calls) > 4 or fault == "none"
+
+
+def test_extract_is_flat_resumes_and_checks_content(tmp_path):
+    archive = tmp_path / "a.zip"
+    with zipfile.ZipFile(archive, "w") as z:
+        z.writestr("multicoil_val/one.h5", b"first")
+        z.writestr("../../two.h5", b"second")
+        z.writestr("multicoil_val/readme.txt", b"no")
+    folder = tmp_path / "out" / "val"
+    folder.mkdir(parents=True)
+    (folder / "one.h5").write_bytes(b"cut")  # left by an interrupted run
+    assert extract(archive, folder) == (2, 2)
+    assert {f.name: f.read_bytes() for f in folder.iterdir()} == {
+        "one.h5": b"first",
+        "two.h5": b"second",
+    }
+    assert extract(archive, folder) == (0, 2)
+
+    raw = bytearray(archive.read_bytes())
+    raw[raw.index(b"first")] ^= 1
+    archive.write_bytes(raw)
+    (folder / "one.h5").unlink()
+    with pytest.raises(zipfile.BadZipFile):
+        extract(archive, folder)
+    assert not (folder / "one.h5").exists()

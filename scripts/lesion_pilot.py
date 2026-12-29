@@ -23,7 +23,7 @@ from lfmri.data.cases import average, group_files, load_case
 from lfmri.data.splits import load_splits
 from lfmri.eval.metrics import lesion_recovery
 from lfmri.lesions import choose_sites, disc_profile, insert_lesion, lesion_amplitude
-from lfmri.lesions.insert import PIXEL_MM
+from lfmri.lesions.measure import local_noise
 from lfmri.physics import case_mask
 
 matplotlib.use("Agg")
@@ -36,19 +36,6 @@ CONTRASTS = {"T1": [-0.1, -0.2, -0.4], "T2": [0.15, 0.3, 0.6], "FLAIR": [0.15, 0
 # no deep grey matter; from about 9 on come the midbrain, cerebellum and orbits.
 SLICES = [3, 4, 5]
 PER_SLICE = 2
-
-
-def local_noise(image: torch.Tensor, center: tuple[int, int], size_mm: float) -> float:
-    """Standard deviation in a ring around the site, after removing a linear trend."""
-    r = torch.arange(-14, 15, device=image.device, dtype=torch.float32)
-    yy, xx = torch.meshgrid(r, r, indexing="ij")
-    radius = torch.sqrt(yy**2 + xx**2) * PIXEL_MM
-    ring = (radius > size_mm / 2 + 1) & (radius < max(7.0, size_mm / 2 + 3))
-    y, x = center
-    values = image[y - 14 : y + 15, x - 14 : x + 15][ring]
-    design = torch.stack([torch.ones_like(yy[ring]), yy[ring], xx[ring]], 1)
-    fit = torch.linalg.lstsq(design.cpu(), values.cpu()[:, None]).solution
-    return float((values.cpu() - (design.cpu() @ fit)[:, 0]).std())
 
 
 def main() -> None:

@@ -12,6 +12,18 @@ a summary and must be re-read before they are cited in the report.
 | [Morshuis et al. 2025](https://arxiv.org/abs/2507.00670) | fastMRI+ knee | Real, annotated | No | No: diverse outputs used to raise recall |
 | [Caliva et al. 2020](https://arxiv.org/abs/2011.00070) | fastMRI knee | Real and adversarial | No | No |
 
+## Lesion sizes
+
+Found through PubMed; the size statements were checked in the open full texts.
+
+| Paper | What it says |
+|---|---|
+| [Filippi et al. 2019](https://doi.org/10.1093/brain/awz144) | Multiple sclerosis lesions should generally be at least 3 mm along the long axis |
+| [Wardlaw et al. 2013](https://doi.org/10.1016/S1474-4422(13)70124-8) | Lacunes are 3 to about 15 mm wide |
+| [Arnold et al. 2022](https://doi.org/10.1016/j.nicl.2022.103101) | Smallest lesions found by hand: 5.7 ± 1.3 mm at 64 mT, 2.1 ± 0.6 mm at 3T (36 adults) |
+
+Still missing: a source for realistic signal changes of small lesions near 0.3T.
+
 ## What this means for the project
 
 - "SSIM can hide lost signals" is **not new** in general. We test whether it holds

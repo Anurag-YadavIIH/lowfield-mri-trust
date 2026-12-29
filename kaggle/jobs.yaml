@@ -18,3 +18,90 @@ check:
     - lfmri config configs/unet.yaml
     - lfmri config configs/unrolled.yaml
     - nvidia-smi --query-gpu=name,memory.total --format=csv
+
+# Speed with both GPUs busy. Its slices/s and data wait set the number of epochs.
+timing:
+  title: lfmri timing
+  gpu: true
+  timeout_hours: 1
+  sources: [lfmri-prepare-data]
+  commands:
+    - >-
+      python kaggle/pair.py
+      "python scripts/time_training.py configs/unet.yaml --steps 1500"
+      "python scripts/time_training.py configs/unrolled.yaml --steps 1500"
+
+# The six full runs, two per session. They need the protocol-v1 tag. Epochs in
+# configs/ must be set from the timing job first: changing them later starts a new run.
+train-1:
+  title: lfmri train 1
+  gpu: true
+  timeout_hours: 9
+  needs_protocol: true
+  sources: [lfmri-prepare-data]
+  commands:
+    - >-
+      python kaggle/pair.py
+      "lfmri train configs/unet.yaml --seed 0"
+      "lfmri train configs/unet.yaml --seed 1"
+
+train-2:
+  title: lfmri train 2
+  gpu: true
+  timeout_hours: 9
+  needs_protocol: true
+  sources: [lfmri-prepare-data]
+  commands:
+    - >-
+      python kaggle/pair.py
+      "lfmri train configs/unet.yaml --seed 2"
+      "lfmri train configs/unrolled.yaml --seed 0"
+
+train-3:
+  title: lfmri train 3
+  gpu: true
+  timeout_hours: 9
+  needs_protocol: true
+  sources: [lfmri-prepare-data]
+  commands:
+    - >-
+      python kaggle/pair.py
+      "lfmri train configs/unrolled.yaml --seed 1"
+      "lfmri train configs/unrolled.yaml --seed 2"
+
+# Only if the time guard stopped a run: these continue from that session's output.
+train-1-more:
+  title: lfmri train 1 more
+  gpu: true
+  timeout_hours: 9
+  needs_protocol: true
+  sources: [lfmri-prepare-data, lfmri-train-1]
+  commands:
+    - >-
+      python kaggle/pair.py
+      "lfmri train configs/unet.yaml --seed 0 --resume-from /kaggle/input"
+      "lfmri train configs/unet.yaml --seed 1 --resume-from /kaggle/input"
+
+train-2-more:
+  title: lfmri train 2 more
+  gpu: true
+  timeout_hours: 9
+  needs_protocol: true
+  sources: [lfmri-prepare-data, lfmri-train-2]
+  commands:
+    - >-
+      python kaggle/pair.py
+      "lfmri train configs/unet.yaml --seed 2 --resume-from /kaggle/input"
+      "lfmri train configs/unrolled.yaml --seed 0 --resume-from /kaggle/input"
+
+train-3-more:
+  title: lfmri train 3 more
+  gpu: true
+  timeout_hours: 9
+  needs_protocol: true
+  sources: [lfmri-prepare-data, lfmri-train-3]
+  commands:
+    - >-
+      python kaggle/pair.py
+      "lfmri train configs/unrolled.yaml --seed 1 --resume-from /kaggle/input"
+      "lfmri train configs/unrolled.yaml --seed 2 --resume-from /kaggle/input"

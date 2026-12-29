@@ -27,3 +27,6 @@ __pycache__/
 .ruff_cache/
 .ipynb_checkpoints/
 .vscode/
+
+# Demo models and scans, rebuilt by scripts/make_space.py
+/app/bundle/

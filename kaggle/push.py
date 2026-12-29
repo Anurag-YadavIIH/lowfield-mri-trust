@@ -17,6 +17,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 HERE = Path(__file__).resolve().parent
+PROTOCOL_TAG = "protocol-v1"
 ACCELERATOR = "NvidiaTeslaT4"  # listed by the Kaggle CLI docs as "GPU T4 x2"
 
 
@@ -39,6 +40,19 @@ def published_commit() -> tuple[str, str]:
     if url.startswith("git@github.com:"):
         url = "https://github.com/" + url.removeprefix("git@github.com:")
     return url, commit
+
+
+def check_protocol(job_name: str) -> None:
+    """Full training starts only after the evaluation protocol is fixed."""
+    job = yaml.safe_load((HERE / "jobs.yaml").read_text(encoding="utf-8"))[job_name]
+    if not job.get("needs_protocol"):
+        return
+    done = subprocess.run(
+        ["git", "-C", str(ROOT), "merge-base", "--is-ancestor", PROTOCOL_TAG, "HEAD"],
+        capture_output=True,
+    )
+    if done.returncode != 0:
+        raise SystemExit(f"{job_name} needs the {PROTOCOL_TAG} tag: approve protocol.md first")
 
 
 def render(job_name: str, owner: str, repo: str, commit: str, out: Path) -> Path:
@@ -90,6 +104,7 @@ def main() -> None:
     parser.add_argument("--push", action="store_true", help="upload and run on Kaggle")
     args = parser.parse_args()
 
+    check_protocol(args.job)
     repo, commit = published_commit()
     folder = render(args.job, args.owner, repo, commit, HERE / "build")
     command = push_command(args.job, folder)

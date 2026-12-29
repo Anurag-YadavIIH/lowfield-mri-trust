@@ -233,3 +233,25 @@ def download(
     partial.replace(target)
     state.unlink(missing_ok=True)
     return target
+
+
+def extract(archive: Path, folder: Path) -> tuple[int, int]:
+    """Unpack the H5 files of an archive into one flat folder.
+
+    Complete files are kept, so an interrupted run continues. Returns how many files were
+    written and how many the archive holds. Unpacking opens no volume.
+    """
+    folder.mkdir(parents=True, exist_ok=True)
+    written = 0
+    with zipfile.ZipFile(archive) as z:
+        members = [i for i in z.infolist() if i.filename.endswith(".h5")]
+        for info in members:
+            target = folder / Path(info.filename).name
+            if target.is_file() and target.stat().st_size == info.file_size:
+                continue
+            part = target.with_suffix(".part")
+            with z.open(info) as source, open(part, "wb") as f:  # checks the CRC
+                shutil.copyfileobj(source, f, 1024 * 1024)
+            part.replace(target)
+            written += 1
+    return written, len(members)
