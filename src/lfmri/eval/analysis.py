@@ -6,7 +6,7 @@ Every choice that could be tuned lives in `Plan`, which mirrors protocol.md.
 from __future__ import annotations
 
 import csv
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 
 import numpy as np
@@ -75,7 +75,7 @@ def fit_thresholds(clean: Table) -> dict:
     """From Val-B slices without lesions, per method, contrast and acceleration.
 
     `ssim`: the median, so "good" means at least as good as a typical slice.
-    `flag`: the disagreement that a typical slice exceeds in 5% of the head.
+    `flag`: the disagreement that a typical slice exceeds in 5% of the inner brain.
     """
     out: dict = {}
     for method in np.unique(clean["method"]):
@@ -175,6 +175,16 @@ def analyse(lesions: Table, thresholds: dict, plan: Plan) -> dict:
     first = loss_in_good_slices(primary, thresholds, plan)
     second = flag_quality(primary, thresholds, plan)
     first["p_holm"], second["p_holm"] = holm([first["p"], second["p"]])
+    # The cut-off for "lost" is a choice, so show how much the answers depend on it.
+    other = {}
+    for cut in (0.4, 0.6):
+        changed = replace(plan, lost_below=cut)
+        loss = loss_in_good_slices(primary, thresholds, changed)
+        flag = flag_quality(primary, thresholds, changed)
+        other[f"lost_below_{cut}"] = {
+            "loss_rate": [loss["loss_rate"], loss.get("low"), loss.get("high")],
+            "auc": [flag["auc"], flag.get("low"), flag.get("high")],
+        }
     cells = []
     for method in np.unique(lesions["method"]):
         for acc in np.unique(lesions["acc"]):
@@ -204,5 +214,6 @@ def analyse(lesions: Table, thresholds: dict, plan: Plan) -> dict:
         "subjects": len(np.unique(lesions["study"])),
         "primary_1_loss_in_good_slices": first,
         "primary_2_disagreement": second,
+        "other_cut_offs": other,
         "cells": cells,
     }

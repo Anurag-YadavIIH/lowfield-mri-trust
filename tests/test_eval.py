@@ -76,7 +76,8 @@ def test_subject_table_has_every_lesion_and_finds_the_blurred_ones():
     image, maps = phantom(1)
     y, x = torch.meshgrid(torch.arange(256) - 128.0, torch.arange(256) - 128.0, indexing="ij")
     white = (torch.hypot(y, x - 32) < 18) | (torch.hypot(y, x + 32) < 18)
-    flat = 60 * torch.sigmoid((95 - torch.sqrt(y**2 + (x * 1.25) ** 2)) / 1.5)[None]
+    radius = torch.sqrt(y**2 + (x * 1.25) ** 2)
+    flat = 60 * torch.sigmoid((95 - radius) / 1.5)[None]
     cases = {}
     for i, name in enumerate(("T1", "T2", "FLAIR")):
         picture = flat * (0.5 if name == "T2" else 1) if name != "T2" else flat * (1 - 0.5 * white)
@@ -90,7 +91,7 @@ def test_subject_table_has_every_lesion_and_finds_the_blurred_ones():
 
     def pair(k, m, name, acc):
         members = torch.stack([zero_filled(k, m), 1.1 * zero_filled(k, m)])
-        return members.mean(0), disagreement(members)
+        return members.mean(0), disagreement(members) + 9.0 * (radius > 85)  # scalp
 
     tables = subject_tables(
         cases, {"zero_filled": zf, "pair": pair}, MaskConfig(), sizes=(3, 12), slices=(3,)
@@ -103,6 +104,8 @@ def test_subject_table_has_every_lesion_and_finds_the_blurred_ones():
     assert small.max() < 0.6 < large.min()
     assert np.isnan(rows.select(method="zero_filled")["disagreement"]).all()
     assert (rows.select(method="pair")["disagreement"] > 0).all()
+    # Disagreement in the scalp must not raise the limit for flags inside the brain.
+    assert (Table.of(tables.clean).select(method="pair")["disagreement_p95"] < 1).all()
     # Both signs of lesion must read as positive contrast once they are strong and large.
     strong = rows.select(method="zero_filled", size=12, level=2, acc=2)
     assert (strong["local_contrast"] > 0.2).all()
@@ -148,6 +151,9 @@ def test_bad_slices_and_invisible_lesions_are_left_out():
     lesions.columns["ssim"][lesions["site"] == 0] = 0.1
     lesions.columns["cnr"][lesions["site"] == 1] = 1.0
     out = analyse(lesions, fit_thresholds(clean), Plan(draws=50))
+    # Contrast kept is 0.3 or 0.8 here, so moving the limit must not change the loss rate.
+    rates = [v["loss_rate"][0] for v in out["other_cut_offs"].values()]
+    assert rates == [out["primary_1_loss_in_good_slices"]["loss_rate"]] * 2
     one = out["primary_1_loss_in_good_slices"]
     assert (one["lesions"], one["visible"], one["in_good_slices"]) == (72, 60, 48)
 

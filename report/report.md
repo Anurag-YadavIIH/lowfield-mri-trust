@@ -101,7 +101,14 @@ Five training subjects, compressed sensing and zero-filling, 1,080 lesions. The 
 used to choose lesion sizes and contrasts, not to test a hypothesis. All lesions are counted
 here, whether or not they were visible in the reference.
 
-![Lesions lost by width](figures/pilot_loss.png)
+![Contrast kept by lesion width](figures/pilot_contrast.png)
+
+Mean contrast kept at 4x with the medium signal change (10th to 90th percentile):
+
+| Method | 3 mm | 5 mm | 8 mm | 12 mm |
+|---|---|---|---|---|
+| Zero-filled | 47% (45 to 49) | 56% (53 to 59) | 68% (65 to 71) | 77% (74 to 80) |
+| Compressed sensing | 45% (38 to 51) | 58% (52 to 65) | 73% (67 to 78) | 82% (78 to 88) |
 
 Share lost with compressed sensing at 4x:
 
@@ -110,6 +117,9 @@ Share lost with compressed sensing at 4x:
 | Faint | 82/90 | 9/90 | 0/90 | 0/90 |
 | Medium | 75/90 | 5/90 | 0/90 | 0/90 |
 | Strong | 49/90 | 0/90 | 0/90 | 0/90 |
+
+These counts depend strongly on the 50% limit, because the contrast kept at 3 mm lies close
+to it. For the medium change, 17, 75 and 90 of 90 lesions fall below 40%, 50% and 60%.
 
 Zero-filling at 4x lost every 3 mm lesion at every contrast, and none that was larger. At 2x
 neither method lost a lesion of 5 mm or more, and compressed sensing kept less contrast than

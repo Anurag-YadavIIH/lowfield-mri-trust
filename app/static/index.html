@@ -104,7 +104,7 @@ function fill(select, items, chosen) {
 function fillLevels() {
   const contrast = options.cases.find(c => c.id === $("case").value).contrast;
   const words = ["faint", "medium", "strong"];
-  fill($("level"), options.changes[contrast].map((x, i) => [i, `${words[i]} (${x > 0 ? "+" : "−"}${Math.abs(x)}%)`]), $("level").value || 1);
+  fill($("level"), options.changes[contrast].map((x, i) => [i, `${words[i]} (${x > 0 ? "+" : "−"}${Math.abs(x)}%)`]), $("level").value || 2);
 }
 
 function draw() {
@@ -126,7 +126,7 @@ function show(r) {
   $("reconstruction").src = r.reconstruction;
   if (r.flags) $("overlay").src = r.flags; else $("overlay").removeAttribute("src");
   $("caption").textContent = r.flags
-    ? `Reconstruction. Orange: the three models disagree more than usual (${percent(r.flagged_share)} of the head)`
+    ? `Reconstruction. Orange: the three models disagree more than usual (${percent(r.flagged_share)} of the inner brain)`
     : "Reconstruction from the faster scan. This method gives no disagreement map";
   const good = r.ssim >= r.good_ssim;
   $("ssim").textContent = r.ssim.toFixed(3);

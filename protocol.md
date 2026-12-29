@@ -64,7 +64,10 @@ visible in the reference are counted and reported, but not tested.
 **Contrast kept**: the change a lesion causes in the reconstruction divided by the change
 it causes in the reference, averaged over the lesion.
 
-**Lost**: less than 50% of the contrast is kept.
+**Lost**: less than 50% of the contrast is kept. In the pilot the contrast kept at 3 mm lay
+close to this limit, so both primary analyses are also reported at 40% and 60%, together
+with the mean contrast kept. The conclusion is taken from 50% and must mention it if the
+other two disagree.
 
 ## Metrics and thresholds
 
@@ -77,7 +80,8 @@ it causes in the reference, averaged over the lesion.
 - **Disagreement**: standard deviation over the three seeds, smoothed over 5 pixels,
   divided by the 99th percentile of the mean image, then averaged over the lesion.
 - **Flag**: disagreement above the value that a typical Val-B slice exceeds in 5% of the
-  head.
+  inner brain (the head without its outer 22 mm). Scalp fat disagrees most, so a limit
+  taken from the whole head would mark scalp and hardly anything else.
 - **Local contrast** (the simple rival): mean inside the lesion against the ring around
   it, from the reconstruction alone.
 
@@ -159,9 +163,17 @@ None.
 ## Open decisions
 
 1. Is 3 mm accepted as the primary size, with 5 mm as secondary?
-2. Is the middle contrast right for the primary cell? The pilot suggests a strong
-   imbalance (about 83% lost with compressed sensing). The strongest contrast was closer
-   to balanced (49 of 90 lost) but is easier to see than many real lesions.
+2. Middle or strong contrast for the primary cell? Recommendation: **strong**. Test 2 needs
+   both lost and kept lesions. On the 15 Val-A subjects at 3 mm, compressed sensing lost
+   52% of strong lesions, against 79% of the middle ones that should be visible with the
+   test references. If nearly all are lost, the flag cannot be tested. Losing strong
+   lesions is also the harder claim to explain away. Against it: strong lesions are easier
+   to see than many real ones.
 3. Published sizes support 3 mm (see above). No source for the **signal changes** has been
    checked yet. Do the values above match real lesions at 0.3T?
 4. Are 50% as the definition of "lost" and 10% as the null loss rate acceptable?
+
+Visibility is not expected to be a problem. Val-A has fewer repetitions, so only 3% of the
+middle 3 mm lesions reach the limit there. With the test repetitions, the lower noise
+should make 97% (T1), 83% (T2) and 100% (FLAIR) of them visible. All strong ones already
+are.

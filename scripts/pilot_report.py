@@ -17,7 +17,7 @@ from lfmri.eval.analysis import Table
 from lfmri.eval.figures import GRID, METHODS, SOFT, plt
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "report" / "figures" / "pilot_loss.png"
+OUT = ROOT / "report" / "figures" / "pilot_contrast.png"
 
 
 def read(path: Path) -> Table:
@@ -59,21 +59,29 @@ def pilot(table: Table) -> None:
     fig, ax = plt.subplots(figsize=(5.6, 3.1))
     sizes = np.unique(table["size"])
     middle = table.select(level=1)
-    for method, column, offset in (("zero_filled", "zf4", (0, 9)), ("cs", "cs4", (-20, -4))):
+    print("\ncontrast kept at 4x, medium: mean (10th to 90th percentile), lost at 40/50/60%")
+    for method, column, dx in (("zero_filled", "zf4", -0.05), ("cs", "cs4", 0.05)):
         name, color = METHODS[method]
-        rates = [100 * np.mean(middle.select(size=s)[column] < 0.5) for s in sizes]
-        ax.plot(range(len(sizes)), rates, color=color, lw=2, marker="o", ms=8, mec="white",
-                mew=2, label=name, clip_on=False, zorder=3)  # fmt: skip
-        ax.annotate(f"{rates[0]:.0f}%", (0, rates[0]), xytext=offset, color=SOFT,
-                    textcoords="offset points", ha="center", fontsize=8.5)  # fmt: skip
+        kept = [100 * middle.select(size=s)[column] for s in sizes]
+        mean = np.array([k.mean() for k in kept])
+        low, high = np.array([np.percentile(k, [10, 90]) for k in kept]).T
+        x = np.arange(len(sizes)) + dx
+        ax.vlines(x, low, high, color=color, lw=2, alpha=0.5)
+        ax.plot(x, mean, color=color, lw=2, marker="o", ms=8, mec="white", mew=2, label=name)
+        for s, k, m, a, b in zip(sizes, kept, mean, low, high, strict=True):
+            lost = "/".join(str(int(np.sum(k < cut))) for cut in (40, 50, 60))
+            print(f"{column} {int(s)} mm: {m:.0f}% ({a:.0f} to {b:.0f}), lost {lost} of {len(k)}")
+    ax.axhline(50, color=SOFT, lw=1.5, ls=(0, (4, 2.7)), zorder=1)
+    ax.annotate("counted as lost below 50%", (len(sizes) - 0.7, 50), xytext=(0, -4), color=SOFT,
+                textcoords="offset points", ha="right", va="top", fontsize=8)  # fmt: skip
     ax.set_xticks(range(len(sizes)), [f"{int(s)} mm" for s in sizes])
     ax.set_xlim(-0.3, len(sizes) - 0.7)
-    ax.set_ylim(0, 112)
+    ax.set_ylim(0, 100)
     ax.set_yticks(range(0, 101, 25), [f"{v}%" for v in range(0, 101, 25)])
     ax.set_xlabel("Lesion width")
-    ax.set_title("Synthetic lesions that lost over half of their contrast, 4x")
+    ax.set_title("Lesion contrast kept at 4x speed")
     ax.grid(axis="y", color=GRID, lw=0.8)
-    ax.legend(loc="upper right")
+    ax.legend(loc="lower right", bbox_to_anchor=(1, 0.02))
     fig.tight_layout()
     OUT.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(OUT)

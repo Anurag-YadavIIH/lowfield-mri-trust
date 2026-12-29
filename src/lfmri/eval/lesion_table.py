@@ -9,7 +9,14 @@ import torch
 
 from ..config.schema import MaskConfig
 from ..data.cases import Case, average
-from ..lesions import choose_sites, disc_profile, head_mask, insert_lesion, lesion_amplitude
+from ..lesions import (
+    brain_like_mask,
+    choose_sites,
+    disc_profile,
+    head_mask,
+    insert_lesion,
+    lesion_amplitude,
+)
 from ..lesions.measure import local_contrast, local_noise
 from ..physics.masks import case_mask
 from .metrics import lesion_recovery, slice_metrics
@@ -64,7 +71,11 @@ def subject_tables(
         few = SSIM_REFERENCES[name]
         ssim_volume = average(case.references[:few])
         peak = float(ssim_volume.max())
-        head = torch.from_numpy(head_mask(references[name].cpu().numpy())).to(device)[used]
+        head = head_mask(references[name].cpu().numpy())[used]
+        # Bright scalp fat disagrees most and would hide everything inside the brain, so
+        # flags are judged in the inner region, where the lesions are.
+        inside = torch.from_numpy(brain_like_mask(head)).to(device)
+        head = torch.from_numpy(head).to(device)
         setups = [
             (method, acc, case_mask(case.study, name, acc, frac).to(device), run)
             for acc, frac in zip(masks.accelerations, masks.center_fractions, strict=True)
@@ -88,7 +99,7 @@ def subject_tables(
                         "slice": s,
                         "ssim": float(scores["ssim_head"][i]),
                         "psnr": float(scores["psnr_head"][i]),
-                        "disagreement_p95": float(torch.quantile(spread[i][head[i]], 0.95))
+                        "disagreement_p95": float(torch.quantile(spread[i][inside[i]], 0.95))
                         if spread is not None
                         else None,
                     }

@@ -8,13 +8,13 @@ Faster brain scans from a low-field MRI scanner, with a check for small lesions 
 
 - **What:** rebuilds brain images from a sped-up 0.3T scan and marks areas where the result may be wrong.
 - **Question:** can an image score well on quality and still lose a small lesion, and can disagreement between models warn about it?
-- **Result so far:** no final answer yet, because the full training has not run. In a pilot on 5 people, a classic method at 4x speed lost 75 of 90 synthetic 3 mm lesions, but only 5 of 90 at 5 mm.
+- **Result so far:** no final answer yet, because the full training has not run. In a pilot on 5 people, a classic method at 4x speed kept 45% of the contrast of synthetic 3 mm lesions on average, against 82% at 12 mm.
 - **How:** real raw scanner data from 183 volunteers, split by person, with 25 people locked away for one final test under a written protocol.
 - **Built with:** Python, PyTorch, FastAPI, Docker, Kaggle GPUs, pytest.
 
-![Share of synthetic lesions lost at 4x, by lesion width](report/figures/pilot_loss.png)
+![Average lesion contrast kept at 4x speed, by lesion width](report/figures/pilot_contrast.png)
 
-*Pilot: 5 training subjects, 90 lesions per point, medium contrast. Small lesions fade first. Neither method here uses a neural network.*
+*Pilot: 5 training subjects, 90 lesions per point, medium contrast. Bars span the middle 80% of lesions. Small lesions fade most. Neither method here uses a neural network.*
 
 ## In plain words
 
@@ -22,7 +22,7 @@ An MRI scanner collects an image line by line, which takes minutes. Skipping lin
 
 ## What I found so far
 
-**Skipping lines hides 3 mm lesions, not larger ones.** At 4x speed and medium contrast, compressed sensing (a classic reconstruction method) lost 83% of 3 mm lesions, 6% of 5 mm lesions and none at 8 or 12 mm. "Lost" means that less than half of the lesion's contrast is left. This pilot was used to choose lesion sizes. It is not a test of the main question.
+**Skipping lines weakens small lesions most.** At 4x speed and medium contrast, compressed sensing (a classic reconstruction method) kept 45% of the contrast of 3 mm lesions on average, 58% at 5 mm and 82% at 12 mm. I count a lesion as lost when less than half of its contrast is left. By that rule 75 of 90 lesions of 3 mm were lost, and 5 of 90 at 5 mm. The count depends heavily on the rule: with a limit of 40% it would be 17 of 90 at 3 mm. The final analysis therefore reports several limits. This pilot was used to choose lesion sizes. It is not a test of the main question.
 
 **A better quality score did not mean better lesions.** At 2x speed, compressed sensing scored higher than simple zero-filling in all 15 validation subjects. Yet in the pilot it kept less lesion contrast than zero-filling in 1,079 of 1,080 cases.
 
@@ -56,7 +56,7 @@ uv pip install -e ".[nn,app,dev]"
 uv run --no-sync pytest
 ```
 
-Tests that need the dataset skip themselves when it is missing. To work with real scans, copy `paths.example.yaml` to `paths.local.yaml`, set your folders, and run `uv run --no-sync lfmri download val`.
+The 104 tests need no dataset and took under 3 minutes on a laptop. To work with real scans, copy `paths.example.yaml` to `paths.local.yaml`, set your folders, and run `uv run --no-sync lfmri download val`.
 
 The demo needs trained models, which are not published yet. With models in place, `python scripts/make_space.py` builds the demo folder and `uvicorn app.main:app` starts it.
 
@@ -78,8 +78,8 @@ The demo needs trained models, which are not published yet. With models in place
 |---|---|
 | Data handling, splits, classic baselines | Done, checked on real scans |
 | Networks and resumable training | Done, tried on 2 people only |
-| Evaluation and statistics | Written and tested, waiting for trained models |
-| Demo | Runs locally with test models, not deployed |
+| Evaluation and statistics | Rehearsed on 15 validation subjects with test models, waiting for trained models |
+| Demo | Runs locally with test models. The Docker image has not been built yet, and nothing is deployed |
 | Protocol | Draft, not yet binding |
 | Full training, test set, final report | Not done |
 

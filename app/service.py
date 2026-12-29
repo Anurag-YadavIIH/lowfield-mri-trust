@@ -20,7 +20,7 @@ from lfmri.data.repack import decode
 from lfmri.eval.ensemble import Ensemble
 from lfmri.eval.lesion_table import LEVELS, SIZES_MM, SSIM_REFERENCES
 from lfmri.eval.metrics import lesion_recovery, slice_metrics
-from lfmri.lesions import disc_profile, insert_lesion, lesion_amplitude
+from lfmri.lesions import brain_like_mask, disc_profile, insert_lesion, lesion_amplitude
 from lfmri.lesions.measure import local_noise
 from lfmri.physics import case_mask, shift_kspace
 
@@ -104,8 +104,9 @@ class Demo:
             shift_kspace(k, -dy, -dx)
             for k, (dy, dx) in zip(repetitions[1:], about["shifts"], strict=True)
         ]
-        head = torch.from_numpy(np.unpackbits(self.arrays[f"{case}/head"]).astype(bool))
-        head = head.reshape(1, 256, 256).to(self.device)
+        head = np.unpackbits(self.arrays[f"{case}/head"]).astype(bool).reshape(1, 256, 256)
+        inside = torch.from_numpy(brain_like_mask(head)).to(self.device)
+        head = torch.from_numpy(head).to(self.device)
         config = next(iter(self.ensembles.values()))[0]
         fraction = dict(
             zip(config.masks.accelerations, config.masks.center_fractions, strict=True)
@@ -169,9 +170,9 @@ class Demo:
             "flagged_share": None,
         }
         if spread is not None:
-            flagged = (spread[0] >= limits["flag"]) & head[0]
+            flagged = (spread[0] >= limits["flag"]) & inside[0]
             overlay = np.zeros((256, 256, 4), np.uint8)
             overlay[flagged.cpu().numpy()] = (*FLAG_RGB, 150)
             out["flags"] = _png(overlay, "RGBA")
-            out["flagged_share"] = float(flagged.sum() / head.sum())
+            out["flagged_share"] = float(flagged.sum() / inside.sum())
         return out
