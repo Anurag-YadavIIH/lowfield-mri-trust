@@ -25,6 +25,8 @@ RECORD_ID = "8056074"
 _URL = "https://zenodo.org/api/records/{record}/files/{name}/content"
 _AGENT = {"User-Agent": "python-urllib"}
 _RETRY_STATUS = {429, 500, 502, 503, 504}
+SLOW_AFTER_S = 20
+SLOW_BYTES_PER_S = 200_000
 
 
 @dataclass(frozen=True)
@@ -164,9 +166,13 @@ def _fetch_segment(archive: Archive, partial: Path, start: int, end: int, attemp
         try:
             with _open(archive.url, pos, end - 1) as response, open(partial, "r+b") as f:
                 f.seek(pos)
+                began, first = time.time(), pos
                 while block := response.read(256 * 1024):
                     f.write(block)
                     pos += len(block)
+                    waited = max(time.time() - began, 1e-6)
+                    if waited > SLOW_AFTER_S and (pos - first) / waited < SLOW_BYTES_PER_S:
+                        break  # some connections crawl; a new one is usually faster
         except OSError as err:
             print(f"{archive.name}: retry at {pos} after {type(err).__name__}", flush=True)
             time.sleep(min(30, 2 * (attempt + 1)))

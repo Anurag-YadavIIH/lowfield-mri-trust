@@ -12,12 +12,14 @@ dependencies = [
     "h5py>=3.10",
     "pydantic>=2.6",
     "pyyaml>=6.0",
+    "scipy>=1.11",
 ]
 
 [project.optional-dependencies]
 # Kaggle already ships torch, so it is not a core dependency.
-nn = ["torch>=2.5"]
-dev = ["pytest>=8.0", "ruff>=0.6"]
+# 2.14 is the last release with CUDA 12.6 wheels.
+nn = ["torch>=2.5,<2.15"]
+dev = ["pytest>=8.0", "ruff>=0.6", "scikit-image>=0.22", "matplotlib>=3.8"]
 
 [project.scripts]
 lfmri = "lfmri.cli:main"

@@ -1,13 +1,16 @@
+import hashlib
+import io
 import json
 
 import numpy as np
 import pytest
 
 from lfmri.config.paths import resolve_paths
+from lfmri.data import zenodo
 from lfmri.data.repack import COL_START, STORED_SHAPE, decode, encode, repack
-from lfmri.data.splits import find_leaks, load_splits, split_val
+from lfmri.data.splits import SPLIT_FILE, find_leaks, load_splits, split_val
 from lfmri.data.volumes import VolumeId, acquired_columns, read_volume
-from lfmri.data.zenodo import safe_member_path
+from lfmri.data.zenodo import Archive, download, safe_member_path
 
 
 def test_volume_names():
@@ -37,6 +40,13 @@ def test_official_split_sizes_and_no_overlap():
     splits = load_splits()
     sizes = {name: len(studies) for name, studies in splits.items()}
     assert sizes == {"train": 128, "val_a": 15, "val_b": 15, "motion": 25, "test": 25}
+
+
+def test_committed_splits_are_leak_free_and_reproducible():
+    raw = json.loads(SPLIT_FILE.read_text())
+    assert find_leaks(raw["patients"]) == []
+    assert split_val(raw["patients"]["val"]) == (raw["val_a"], raw["val_b"])
+    assert sorted(raw["patients"]["test"]) == raw["test"]
 
 
 def test_patients_stay_together_in_val():
@@ -90,3 +100,30 @@ def test_reader_returns_the_file_content(make_volume):
     path, kspace = make_volume(f"{load_splits()['train'][0]}_T201", patient="abc")
     volume = read_volume(path)
     assert volume.patient_id == "abc" and np.array_equal(volume.kspace, kspace)
+
+
+class _Response(io.BytesIO):
+    """Serves a byte range, optionally ending early like a dropped connection."""
+
+
+@pytest.mark.parametrize("fault", ["none", "drops", "slow"])
+def test_download_survives_dropped_and_slow_connections(tmp_path, monkeypatch, fault):
+    payload = np.random.default_rng(0).bytes(3 * 1024 * 1024 + 123)
+    archive = Archive("x.zip", len(payload), hashlib.md5(payload).hexdigest())
+    calls = []
+
+    def fake_open(url, start, end, attempts=6):
+        calls.append(start)
+        stop = end + 1
+        if fault == "drops" and len(calls) <= 3:
+            stop = start + (stop - start) // 2
+        return _Response(payload[start:stop])
+
+    monkeypatch.setattr(zenodo, "_open", fake_open)
+    if fault == "slow":
+        monkeypatch.setattr(zenodo, "SLOW_AFTER_S", -1)
+        monkeypatch.setattr(zenodo, "SLOW_BYTES_PER_S", float("inf"))
+    path = download(archive, tmp_path, streams=3, segment_mb=1)
+    assert path.read_bytes() == payload
+    assert [p.name for p in tmp_path.iterdir()] == ["x.zip"]
+    assert len(calls) > 4 or fault == "none"
