@@ -135,6 +135,7 @@ def flag_quality(table: Table, thresholds: dict, plan: Plan) -> dict:
     spread = visible["disagreement"]
     # Scores inside one contrast only: contrasts differ in noise and so in disagreement.
     contrast = visible["contrast"]
+    # Reported, not required: at one lesion strength it nearly equals the contrast kept.
     faint = -visible["local_contrast"]
 
     def pooled(score, rows):
@@ -165,7 +166,7 @@ def flag_quality(table: Table, thresholds: dict, plan: Plan) -> dict:
         "gain_high": gain.high,
         "lost_flagged": float(flagged[lost].mean()) if lost.any() else float("nan"),
         "kept_flagged": float(flagged[~lost].mean()) if (~lost).any() else float("nan"),
-        "useful": bool(main.low >= plan.useful_auc and gain.low > 0),
+        "useful": bool(main.low >= plan.useful_auc),
     }
 
 

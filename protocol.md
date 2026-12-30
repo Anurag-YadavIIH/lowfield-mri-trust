@@ -1,11 +1,9 @@
 # Evaluation protocol
 
-**Status: draft, waiting for approval.** This becomes binding when the commit is
+**Status: complete, binding once tagged.** It takes effect when its commit is
 tagged `protocol-v1`. The tag must exist before the six full training runs start, and
 the test lock (`src/lfmri/data/lock.py`) refuses to open the test set if this file
 differs from the tagged version.
-
-Decisions still open are listed at the end.
 
 ## Question
 
@@ -82,7 +80,7 @@ other two disagree.
 - **Flag**: disagreement above the value that a typical Val-B slice exceeds in 5% of the
   inner brain (the head without its outer 22 mm). Scalp fat disagrees most, so a limit
   taken from the whole head would mark scalp and hardly anything else.
-- **Local contrast** (the simple rival): mean inside the lesion against the ring around
+- **Local contrast** (for comparison only): mean inside the lesion against the ring around
   it, from the reconstruction alone.
 
 Thresholds are written to `locks/thresholds.json` and committed before the unlock.
@@ -101,9 +99,18 @@ all three contrasts together, visible lesions only. The unit is the subject.
 
 Holm correction over these two tests at 0.05.
 
-The flag is called **useful** only if the lower end of the 95% interval is at least 0.70
-**and** disagreement beats local contrast, with the interval of the difference above
-zero. Statistical significance alone is not enough.
+The flag is called **useful** only if the lower end of the 95% interval is at least 0.70.
+Statistical significance alone is not enough.
+
+Disagreement is also compared with local contrast, with an interval for the difference. This
+is reported but is not a condition. All primary lesions of one contrast have the same
+strength, so their contrast in the reconstruction is nearly the contrast kept, which defines
+"lost". The comparison is therefore close to circular: on Val-A (4x, 3 mm, strong) local
+contrast had an AUC of 0.89 for compressed sensing and 0.99 for a network trained on two
+people. It also needs the position and sign of the lesion, which a reader does not have.
+An earlier draft made it a condition. That was dropped after the rehearsal on Val-A showed the
+circularity, before any full training. In that rehearsal disagreement itself had an AUC of
+0.23, so the change did not turn a failing flag into a useful one.
 
 If the cell has no lost lesion or no kept lesion, test 2 cannot be done. It then counts
 as not significant and the reason is reported. The cell will not be changed.
@@ -164,6 +171,9 @@ had already run networks trained on two people on Val-A; the choice does not use
   makes a 3 mm disc easier to see than a 3 mm sphere.
 - The local signal change is known only for the simulated lesion. No radiologist reads
   the images.
+- The signal changes are assumed. No published source for them has been checked, so they may
+  not match real lesions at 0.3T. The report must say so.
+- The 50% limit for "lost" and the 10% loss rate are choices, not published standards.
 - Three seeds give a coarse estimate of disagreement.
 - Repetitions are only aligned in-plane, so some blur remains in the reference.
 - The lesion position is known when disagreement is scored. A reader would have to
@@ -182,17 +192,3 @@ below, with a reason, and a new tag.
 ## Amendments
 
 None.
-
-## Open decisions
-
-1. Is 3 mm accepted as the primary size, with 5 mm as secondary?
-2. Are 50% as the definition of "lost" and 10% as the null loss rate acceptable?
-3. Must the flag beat **local contrast** to be called useful? Recommendation: no, report the
-   comparison but drop it as a condition. In the primary cell all lesions of one contrast have
-   the same strength, so their contrast in the reconstruction is nearly the contrast kept,
-   which defines "lost". For compressed sensing on Val-A (4x, 3 mm) its AUC was 0.89 for
-   strong and 0.74 for medium lesions, and 0.99 for the rehearsal network on strong ones. It
-   also needs the lesion position and sign, which a reader does not have. The 0.70 limit
-   would stay.
-4. No source for the **signal changes** has been checked yet. Until one is, the report must
-   say that they are assumed and may not match real lesions at 0.3T.

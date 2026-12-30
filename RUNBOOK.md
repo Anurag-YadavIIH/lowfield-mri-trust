@@ -30,7 +30,7 @@ Wait for each one to finish before starting the next. Then set the epochs in bot
 
 ## 3. Fix the protocol
 
-Settle the open decisions at the end of `protocol.md`, change its status line, then commit.
+Read `protocol.md` once more. After the tag, every change needs a dated entry and a new tag.
 The launcher refuses to start full training before this tag exists.
 
 ```powershell

@@ -141,7 +141,8 @@ zero-filling in 1,079 of 1,080 cases.
 
 - Lesions are synthetic discs in healthy brains, extend through the slice, and have a uniform
   signal change.
-- The signal changes have not yet been checked against published lesions near 0.3T.
+- The signal changes are assumed. They have not been checked against published lesions near
+  0.3T.
 - The reference is itself an average of a few noisy repetitions, aligned only in-plane.
 - One dataset, one field strength, four coils. No reader study.
 - Three seeds give a coarse estimate of disagreement.

@@ -33,7 +33,7 @@ The networks have only been trained on two people, to check that the code works.
 ## Why you can trust it
 
 - **Split by person.** No patient ID appears in two groups. The 25 test subjects are locked by [code](src/lfmri/data/lock.py) that needs a tagged protocol before it opens them.
-- **Rules before results.** The [protocol](protocol.md) sets lesion sizes, thresholds and statistical tests before full training. It is still a draft.
+- **Rules before results.** The [protocol](protocol.md) sets lesion sizes, thresholds and statistical tests before full training. It is written but not yet tagged as binding.
 - **Tested.** The physics is checked against phantoms with known answers. Training is killed and resumed on purpose, and must give the same result as a run without a break.
 - **A negative answer counts.** [Earlier work](report/related_work.md) gives reasons to expect that model disagreement is a weak warning. The analysis reports that outcome just as clearly.
 
@@ -80,7 +80,7 @@ The demo needs trained models, which are not published yet. With models in place
 | Networks and resumable training | Done, tried on 2 people only |
 | Evaluation and statistics | Rehearsed on 15 validation subjects with test models, waiting for trained models |
 | Demo | Runs locally with test models. The Docker image has not been built yet, and nothing is deployed |
-| Protocol | Draft, not yet binding |
+| Protocol | Written, not yet binding |
 | Full training, test set, final report | Not done |
 
 - The lesions are artificial discs in healthy brains. Real lesions vary more.

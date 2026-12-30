@@ -140,6 +140,11 @@ def test_analysis_finds_a_planted_effect_and_not_an_absent_one():
     assert two["auc"] > 0.85 and two["useful"] and two["p_holm"] < 0.01
     assert two["lost_flagged"] > two["kept_flagged"]
 
+    # Local contrast nearly defines "lost", so losing to it must not decide usefulness.
+    lesions.columns["local_contrast"] = lesions["kept"].copy()
+    two = analyse(lesions, thresholds, plan)["primary_2_disagreement"]
+    assert two["local_contrast_auc"] == 1 and two["gain_high"] < 0 and two["useful"]
+
     lesions, _ = synthetic(loss=0.05, link=0.0, seed=1)
     result = analyse(lesions, thresholds, plan)
     assert result["primary_1_loss_in_good_slices"]["p_holm"] > 0.05
