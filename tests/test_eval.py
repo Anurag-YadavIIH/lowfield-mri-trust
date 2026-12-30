@@ -123,7 +123,7 @@ def synthetic(loss: float, link: float, subjects=25, seed=0):
                 lost = rng.random() < loss
                 rows.append(
                     base
-                    | {"size": 3, "level": 1, "slice": 3, "site": site, "cnr": 5}
+                    | {"size": 3, "level": 2, "slice": 3, "site": site, "cnr": 5}
                     | {"kept": 0.3 if lost else 0.8, "ssim": 0.7 + 0.01 * (site % 2)}
                     | {"disagreement": rng.normal(link * lost, 1), "local_contrast": rng.random()}
                 )

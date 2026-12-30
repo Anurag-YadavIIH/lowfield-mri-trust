@@ -96,7 +96,7 @@ I set the research question, the limits and the decisions. An AI coding assistan
 
 Raw scans: M4Raw, [doi:10.5281/zenodo.8056074](https://doi.org/10.5281/zenodo.8056074), CC BY 4.0. Thank you to the volunteers and the authors who shared it. This repository holds no scan data.
 
-I have not chosen a licence for the code yet, so normal copyright applies for now.
+The code is under the [MIT licence](LICENSE). The scans keep their own licence, CC BY 4.0.
 
 ## Contact
 

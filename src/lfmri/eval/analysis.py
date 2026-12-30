@@ -19,7 +19,7 @@ class Plan:
     method: str = "unrolled"
     acc: int = 4
     size: int = 3
-    level: int = 1
+    level: int = 2  # strong: T1 -40%, T2 and FLAIR +60%
     min_cnr: float = 3.0  # visible in the reference
     lost_below: float = 0.5  # share of contrast kept
     max_loss_rate: float = 0.10  # null value of primary test 1

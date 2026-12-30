@@ -89,7 +89,7 @@ Thresholds are written to `locks/thresholds.json` and committed before the unloc
 
 ## Primary analysis
 
-One cell: **unrolled network, 4x, 3 mm, middle contrast** (T1 -20%, T2 and FLAIR +30%),
+One cell: **unrolled network, 4x, 3 mm, strong contrast** (T1 -40%, T2 and FLAIR +60%),
 all three contrasts together, visible lesions only. The unit is the subject.
 
 1. **Loss despite good SSIM.** Loss rate per subject among lesions in good-SSIM slices,
@@ -116,11 +116,11 @@ each contrast alone; PSNR next to SSIM.
 
 ## Why 3 mm
 
-A pilot on five **training** subjects with compressed sensing at 4x and middle contrast
-lost 75 of 90 lesions at 3 mm, 5 of 90 at 5 mm and none at 8 or 12 mm. At 5 mm there would
-be too few lost lesions to test the flag. The original plan named 5 mm. The change was
-made before any network was fully trained and without looking at validation or test
-lesions.
+A pilot on five **training** subjects simulated 90 lesions per size and signal change.
+Compressed sensing at 4x lost 49 strong and 75 medium ones at 3 mm, none and 5 at 5 mm,
+and none at 8 or 12 mm. At 5 mm there would be too few lost lesions to test the flag. The
+original plan named 5 mm. The change was made before any network was fully trained and
+before any validation or test lesion was computed.
 
 Published sizes support it as a clinically relevant lower end:
 
@@ -134,6 +134,29 @@ Published sizes support it as a clinically relevant lower end:
   0.3T, lies between the two, so 3 mm may be close to what it can show at all. The
   visibility rule (contrast-to-noise of at least 3) guards against testing lesions that
   nobody could see.
+
+## Why strong contrast
+
+Test 2 needs both lost and kept lesions. Compressed sensing at 4x lost these shares of the
+270 lesions of 3 mm in the 15 Val-A subjects:
+
+| Contrast | below 40% kept | below 50% (lost) | below 60% | visible |
+|---|---|---|---|---|
+| Medium | 21% | 79% | 99% | 9 of 270 |
+| Strong | 7% | 52% | 96% | 269 of 270 |
+
+Strong lesions split almost evenly at the 50% limit and are nearly all visible, even with the
+few repetitions of the validation scans. The test scans have more repetitions, so most
+medium lesions should be visible there too: visibility is not the reason for this choice.
+Losing a strong lesion is also harder to explain away than losing a faint one. The trained
+networks may split differently.
+
+This has a cost. Strong lesions are easier to see than many real ones, so the result says
+nothing direct about subtle lesions. Medium and faint contrast are reported as secondary.
+
+The choice rests on compressed sensing in training and Val-A subjects. It was made before
+any network was fully trained and before any Val-B or test lesion was computed. A rehearsal
+had already run networks trained on two people on Val-A; the choice does not use its numbers.
 
 ## Limits known in advance
 
@@ -163,17 +186,13 @@ None.
 ## Open decisions
 
 1. Is 3 mm accepted as the primary size, with 5 mm as secondary?
-2. Middle or strong contrast for the primary cell? Recommendation: **strong**. Test 2 needs
-   both lost and kept lesions. On the 15 Val-A subjects at 3 mm, compressed sensing lost
-   52% of strong lesions, against 79% of the middle ones that should be visible with the
-   test references. If nearly all are lost, the flag cannot be tested. Losing strong
-   lesions is also the harder claim to explain away. Against it: strong lesions are easier
-   to see than many real ones.
-3. Published sizes support 3 mm (see above). No source for the **signal changes** has been
-   checked yet. Do the values above match real lesions at 0.3T?
-4. Are 50% as the definition of "lost" and 10% as the null loss rate acceptable?
-
-Visibility is not expected to be a problem. Val-A has fewer repetitions, so only 3% of the
-middle 3 mm lesions reach the limit there. With the test repetitions, the lower noise
-should make 97% (T1), 83% (T2) and 100% (FLAIR) of them visible. All strong ones already
-are.
+2. Are 50% as the definition of "lost" and 10% as the null loss rate acceptable?
+3. Must the flag beat **local contrast** to be called useful? Recommendation: no, report the
+   comparison but drop it as a condition. In the primary cell all lesions of one contrast have
+   the same strength, so their contrast in the reconstruction is nearly the contrast kept,
+   which defines "lost". For compressed sensing on Val-A (4x, 3 mm) its AUC was 0.89 for
+   strong and 0.74 for medium lesions, and 0.99 for the rehearsal network on strong ones. It
+   also needs the lesion position and sign, which a reader does not have. The 0.70 limit
+   would stay.
+4. No source for the **signal changes** has been checked yet. Until one is, the report must
+   say that they are assumed and may not match real lesions at 0.3T.

@@ -26,7 +26,8 @@ def report(result: dict) -> str:
     one, two = result["primary_1_loss_in_good_slices"], result["primary_2_disagreement"]
     plan = result["plan"]
     lines = [
-        f"{result['subjects']} subjects; {plan['method']}, {plan['acc']}x, {plan['size']} mm",
+        f"{result['subjects']} subjects; {plan['method']}, {plan['acc']}x, {plan['size']} mm, "
+        f"{('faint', 'medium', 'strong')[plan['level']]} contrast",
         f"1. {one['in_good_slices']} visible lesions in good-SSIM slices "
         f"({one['subjects']} subjects)",
     ]

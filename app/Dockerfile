@@ -6,7 +6,7 @@ WORKDIR /home/user/demo
 
 # CPU wheels only: the CUDA build is several gigabytes larger.
 RUN pip install --no-cache-dir "torch>=2.5,<2.15" --index-url https://download.pytorch.org/whl/cpu
-COPY pyproject.toml ./
+COPY pyproject.toml LICENSE ./
 COPY src ./src
 RUN pip install --no-cache-dir ".[app]"
 

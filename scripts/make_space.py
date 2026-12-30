@@ -43,7 +43,7 @@ license: cc-by-4.0
 
 Research demo for [lowfield-mri-trust](https://github.com/Anurag-YadavIIH/lowfield-mri-trust).
 Not for medical use. Scans: M4Raw (doi:10.5281/zenodo.8056074), CC BY 4.0, repacked.
-Lesions are simulated.
+The code is under the MIT licence. Lesions are simulated.
 """
 
 
@@ -120,7 +120,8 @@ def main() -> None:
     shutil.copytree(ROOT / "src", space / "src", ignore=ignore)
     shutil.copytree(ROOT / "app", space / "app", ignore=ignore)
     shutil.move(space / "app" / "Dockerfile", space / "Dockerfile")
-    shutil.copy(ROOT / "pyproject.toml", space)
+    for name in ("pyproject.toml", "LICENSE"):
+        shutil.copy(ROOT / name, space)
     (space / "README.md").write_text(SPACE_README, encoding="utf-8")
     size = sum(f.stat().st_size for f in space.rglob("*") if f.is_file()) / 1e6
     print(f"{len(cases)} preset scans, rehearsal: {info['rehearsal']}; {space} is {size:.0f} MB")
