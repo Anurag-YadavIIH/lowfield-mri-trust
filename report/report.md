@@ -141,8 +141,9 @@ zero-filling in 1,079 of 1,080 cases.
 
 - Lesions are synthetic discs in healthy brains, extend through the slice, and have a uniform
   signal change.
-- The signal changes are assumed. They have not been checked against published lesions near
-  0.3T.
+- Only the FLAIR signal changes could be compared with published lesions, at 64 mT (Donnay et
+  al. 2024). There, medium is typical and strong is brighter than most. The T1 and T2 changes
+  are assumed.
 - The reference is itself an average of a few noisy repetitions, aligned only in-plane.
 - One dataset, one field strength, four coils. No reader study.
 - Three seeds give a coarse estimate of disagreement.
@@ -159,5 +160,7 @@ zero-filling in 1,079 of 1,080 cases.
 - Filippi et al. 2019, *Brain* 142:1858, [doi:10.1093/brain/awz144](https://doi.org/10.1093/brain/awz144).
 - Wardlaw et al. 2013, *Lancet Neurology* 12:822,
   [doi:10.1016/S1474-4422(13)70124-8](https://doi.org/10.1016/S1474-4422(13)70124-8).
+- Donnay et al. 2024, *Frontiers in Neurology* 15:1330203,
+  [doi:10.3389/fneur.2024.1330203](https://doi.org/10.3389/fneur.2024.1330203).
 - Arnold et al. 2022, *NeuroImage: Clinical* 35:103101,
   [doi:10.1016/j.nicl.2022.103101](https://doi.org/10.1016/j.nicl.2022.103101).

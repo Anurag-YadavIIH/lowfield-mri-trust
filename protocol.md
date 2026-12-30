@@ -158,8 +158,14 @@ medium lesions should be visible there too: visibility is not the reason for thi
 Losing a strong lesion is also harder to explain away than losing a faint one. The trained
 networks may split differently.
 
-This has a cost. Strong lesions are easier to see than many real ones, so the result says
-nothing direct about subtle lesions. Medium and faint contrast are reported as secondary.
+This has a cost: strong is brighter than a typical lesion. In ten people with known or
+suspected multiple sclerosis, the FLAIR difference between lesion and white matter divided by
+their sum averaged 0.11 to 0.13 at 64 mT, with a standard deviation of 0.06 to 0.07
+([Donnay et al. 2024](https://doi.org/10.3389/fneur.2024.1330203)). That is a signal 25 to 30%
+above white matter, so medium (+30%) is typical and strong (+60%, or 0.23) lies more than one
+standard deviation higher. A loss of strong lesions would suggest that typical ones fare no
+better. A finding that strong lesions survive would not show that typical ones do. Medium and
+faint contrast are reported as secondary.
 
 The choice rests on compressed sensing in training and Val-A subjects. It was made before
 any network was fully trained and before any Val-B or test lesion was computed. A rehearsal
@@ -171,8 +177,9 @@ had already run networks trained on two people on Val-A; the choice does not use
   makes a 3 mm disc easier to see than a 3 mm sphere.
 - The local signal change is known only for the simulated lesion. No radiologist reads
   the images.
-- The signal changes are assumed. No published source for them has been checked, so they may
-  not match real lesions at 0.3T. The report must say so.
+- Only the FLAIR signal changes have a published comparison, at 64 mT and with other sequence
+  timings. The T1 and T2 values are assumed. None was measured at 0.3T, so they may not match
+  real lesions there. The report must say so.
 - The 50% limit for "lost" and the 10% loss rate are choices, not published standards.
 - Three seeds give a coarse estimate of disagreement.
 - Repetitions are only aligned in-plane, so some blur remains in the reference.

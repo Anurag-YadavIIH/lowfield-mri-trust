@@ -22,7 +22,23 @@ Found through PubMed; the size statements were checked in the open full texts.
 | [Wardlaw et al. 2013](https://doi.org/10.1016/S1474-4422(13)70124-8) | Lacunes are 3 to about 15 mm wide |
 | [Arnold et al. 2022](https://doi.org/10.1016/j.nicl.2022.103101) | Smallest lesions found by hand: 5.7 ± 1.3 mm at 64 mT, 2.1 ± 0.6 mm at 3T (36 adults) |
 
-Still missing: a source for realistic signal changes of small lesions near 0.3T.
+## Lesion brightness
+
+[Donnay et al. 2024](https://doi.org/10.3389/fneur.2024.1330203), found through PubMed, report
+lesion conspicuity in FLAIR at 64 mT for ten people with known or suspected multiple sclerosis.
+Conspicuity c is (lesion - white matter) / (lesion + white matter), so the signal change is
+2c / (1 - c).
+
+| Image | c (mean ± SD) | Mean signal change |
+|---|---|---|
+| Axial | 0.11 ± 0.06 | +25% |
+| Coronal | 0.13 ± 0.07 | +30% |
+
+The values are from Table 2. The abstract gives 0.13 ± 0.07 for the axial image instead, so the
+two may be swapped somewhere. The number of lesions is not stated. The changes simulated here,
++15%, +30% and +60%, correspond to c = 0.07, 0.13 and 0.23.
+
+Still missing: values for T1 and T2, and any measured at 0.3T.
 
 ## What this means for the project
 
