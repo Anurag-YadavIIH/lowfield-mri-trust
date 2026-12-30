@@ -3,6 +3,9 @@
 Steps in order. Nothing here uploads by itself: `kaggle/push.py` only uploads with
 `--push`. Run everything from the repository root with the environment active.
 
+To use the Kaggle website instead of the command line, follow `kaggle/GUIDE.md` for steps 1
+to 4. It needs no API token.
+
 ## 1. Kaggle set-up (once)
 
 1. Install the Kaggle command-line tool: `uv pip install kaggle`.

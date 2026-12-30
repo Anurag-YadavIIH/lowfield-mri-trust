@@ -73,3 +73,22 @@ def test_pair_uses_one_gpu_each_and_a_failure_does_not_stop_the_other(tmp_path):
     assert done.returncode == 1
     assert "[gpu 0] saw gpu 0" in done.stdout and "[gpu 1] saw gpu 1" in done.stdout
     assert "[gpu 0] exit code 3" in done.stdout and "[gpu 1] exit code 0" in done.stdout
+
+
+def test_hand_uploaded_notebook_is_ready_to_use():
+    """No placeholders, and training must run the tagged protocol version."""
+    cells = json.loads((REPO / "kaggle" / "lfmri_kaggle.ipynb").read_text(encoding="utf-8"))[
+        "cells"
+    ]
+    source = ["".join(c["source"]) for c in cells if c["cell_type"] == "code"]
+    for text in source:
+        ast.parse(text)
+    everything = "\n".join(source)
+    assert "@@" not in everything
+    assert source[0].strip() == 'STEP = "prepare-data"'
+    assert f'version = "{push.PROTOCOL_TAG}" if training else "main"' in everything
+    jobs = yaml.safe_load((REPO / "kaggle" / "jobs.yaml").read_text())
+    # The notebook recognises training by name, so no other job may need the protocol.
+    assert {n for n in jobs if n.startswith("train")} == {
+        n for n, job in jobs.items() if job.get("needs_protocol")
+    }
