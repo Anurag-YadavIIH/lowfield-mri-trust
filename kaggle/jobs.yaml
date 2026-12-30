@@ -1,5 +1,6 @@
 # Each job is a list of commands run from the repo root on Kaggle.
 # gpu: false costs no GPU quota.
+# /kaggle/input is too slow for random reads, so GPU jobs first copy the data to /tmp.
 prepare-data:
   title: lfmri prepare data
   gpu: false
@@ -26,8 +27,9 @@ timing:
   timeout_hours: 1
   sources: [lfmri-prepare-data]
   commands:
+    - lfmri stage /tmp/shards
     - >-
-      python kaggle/pair.py
+      LFMRI_DATA_ROOT=/tmp/shards python kaggle/pair.py
       "python scripts/time_training.py configs/unet.yaml --steps 1500"
       "python scripts/time_training.py configs/unrolled.yaml --steps 1500"
 
@@ -40,8 +42,9 @@ train-1:
   needs_protocol: true
   sources: [lfmri-prepare-data]
   commands:
+    - lfmri stage /tmp/shards
     - >-
-      python kaggle/pair.py
+      LFMRI_DATA_ROOT=/tmp/shards python kaggle/pair.py
       "lfmri train configs/unet.yaml --seed 0"
       "lfmri train configs/unet.yaml --seed 1"
 
@@ -52,8 +55,9 @@ train-2:
   needs_protocol: true
   sources: [lfmri-prepare-data]
   commands:
+    - lfmri stage /tmp/shards
     - >-
-      python kaggle/pair.py
+      LFMRI_DATA_ROOT=/tmp/shards python kaggle/pair.py
       "lfmri train configs/unet.yaml --seed 2"
       "lfmri train configs/unrolled.yaml --seed 0"
 
@@ -64,8 +68,9 @@ train-3:
   needs_protocol: true
   sources: [lfmri-prepare-data]
   commands:
+    - lfmri stage /tmp/shards
     - >-
-      python kaggle/pair.py
+      LFMRI_DATA_ROOT=/tmp/shards python kaggle/pair.py
       "lfmri train configs/unrolled.yaml --seed 1"
       "lfmri train configs/unrolled.yaml --seed 2"
 
@@ -77,8 +82,9 @@ train-1-more:
   needs_protocol: true
   sources: [lfmri-prepare-data, lfmri-train-1]
   commands:
+    - lfmri stage /tmp/shards
     - >-
-      python kaggle/pair.py
+      LFMRI_DATA_ROOT=/tmp/shards python kaggle/pair.py
       "lfmri train configs/unet.yaml --seed 0 --resume-from /kaggle/input"
       "lfmri train configs/unet.yaml --seed 1 --resume-from /kaggle/input"
 
@@ -89,8 +95,9 @@ train-2-more:
   needs_protocol: true
   sources: [lfmri-prepare-data, lfmri-train-2]
   commands:
+    - lfmri stage /tmp/shards
     - >-
-      python kaggle/pair.py
+      LFMRI_DATA_ROOT=/tmp/shards python kaggle/pair.py
       "lfmri train configs/unet.yaml --seed 2 --resume-from /kaggle/input"
       "lfmri train configs/unrolled.yaml --seed 0 --resume-from /kaggle/input"
 
@@ -101,7 +108,8 @@ train-3-more:
   needs_protocol: true
   sources: [lfmri-prepare-data, lfmri-train-3]
   commands:
+    - lfmri stage /tmp/shards
     - >-
-      python kaggle/pair.py
+      LFMRI_DATA_ROOT=/tmp/shards python kaggle/pair.py
       "lfmri train configs/unrolled.yaml --seed 1 --resume-from /kaggle/input"
       "lfmri train configs/unrolled.yaml --seed 2 --resume-from /kaggle/input"

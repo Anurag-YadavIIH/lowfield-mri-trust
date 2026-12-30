@@ -8,7 +8,7 @@ import pytest
 
 from lfmri.config.paths import resolve_paths
 from lfmri.data import zenodo
-from lfmri.data.repack import COL_START, STORED_SHAPE, decode, encode, repack
+from lfmri.data.repack import COL_START, STORED_SHAPE, decode, encode, repack, stage
 from lfmri.data.splits import SPLIT_FILE, find_leaks, load_splits, split_val
 from lfmri.data.volumes import VolumeId, acquired_columns, read_volume
 from lfmri.data.zenodo import Archive, download, extract, safe_member_path
@@ -85,6 +85,23 @@ def test_repack_is_found_and_decodes(make_volume, tmp_path):
         assert np.allclose(decode(stored, entry["scale"]), original, atol=1.0, rtol=1e-3)
     (tmp_path / "working").mkdir()
     assert resolve_paths(env={}, kaggle_root=tmp_path).data_root == out
+
+
+def test_staged_copy_is_verified_and_only_then_complete(make_volume, tmp_path):
+    study, source, dest = load_splits()["train"][0], tmp_path / "set", tmp_path / "fast"
+    repack([make_volume(f"{study}_{n}")[0] for n in ("T101", "T201", "FLAIR01")], source, 2)
+    (source / "shifts.json").write_text("{}")
+    stage(source, dest)
+    names = {p.name for p in source.iterdir()}
+    assert {p.name for p in dest.iterdir()} == names and "shifts.json" in names
+    assert all((dest / n).read_bytes() == (source / n).read_bytes() for n in names)
+
+    shard = bytearray((source / "shard_000.npy").read_bytes())
+    shard[-1] ^= 1
+    (source / "shard_000.npy").write_bytes(shard)
+    with pytest.raises(ValueError, match="shard_000.npy is damaged"):
+        stage(source, tmp_path / "broken")
+    assert not (tmp_path / "broken" / "manifest.json").exists()
 
 
 def test_repack_refuses_motion_and_wrong_columns(make_volume, tmp_path):

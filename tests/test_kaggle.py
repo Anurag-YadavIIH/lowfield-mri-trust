@@ -35,7 +35,7 @@ def test_rendered_job_is_private_and_pinned(job, tmp_path):
 def test_training_jobs_cover_every_model_once_and_need_the_protocol(monkeypatch):
     jobs = yaml.safe_load((REPO / "kaggle" / "jobs.yaml").read_text())
     for suffix in ("", "-more"):
-        text = " ".join(jobs[f"train-{n}{suffix}"]["commands"][0] for n in (1, 2, 3))
+        text = " ".join(jobs[f"train-{n}{suffix}"]["commands"][-1] for n in (1, 2, 3))
         for kind in ("unet", "unrolled"):
             for seed in (0, 1, 2):
                 assert text.count(f"configs/{kind}.yaml --seed {seed}") == 1
@@ -47,6 +47,15 @@ def test_training_jobs_cover_every_model_once_and_need_the_protocol(monkeypatch)
                 push.check_protocol(name)
         else:
             push.check_protocol(name)
+
+
+def test_gpu_work_reads_from_the_local_copy():
+    jobs = yaml.safe_load((REPO / "kaggle" / "jobs.yaml").read_text())
+    paired = [j["commands"] for j in jobs.values() if "pair.py" in j["commands"][-1]]
+    assert len(paired) == 7
+    for first, last in paired:
+        assert first == "lfmri stage /tmp/shards"
+        assert last.startswith("LFMRI_DATA_ROOT=/tmp/shards python kaggle/pair.py ")
 
 
 def test_timeouts_stay_below_the_session_limit(tmp_path):

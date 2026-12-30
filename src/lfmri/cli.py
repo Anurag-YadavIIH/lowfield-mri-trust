@@ -79,6 +79,13 @@ def cmd_prepare(args) -> None:
     print(f"{len(write_shifts(args.dest))} repetition pairs aligned")
 
 
+def cmd_stage(args) -> None:
+    from .data.repack import stage
+
+    source = _paths(args).data_root
+    print(f"copied {source} to {args.dest} at {stage(source, Path(args.dest)):.0f} MB/s")
+
+
 def cmd_shifts(args) -> None:
     from .data.shards import write_shifts
 
@@ -135,6 +142,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--work", required=True)
     p.add_argument("--dest", required=True)
     p.set_defaults(run=cmd_prepare)
+
+    p = sub.add_parser("stage", help="copy the dataset to a fast local disk and verify it")
+    p.add_argument("dest")
+    p.set_defaults(run=cmd_stage)
 
     p = sub.add_parser("shifts", help="measure the shifts between repetitions of a dataset")
     p.add_argument("folder", help="folder with manifest.json")

@@ -9,7 +9,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shutil
+import time
 from collections.abc import Sequence
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -99,3 +102,34 @@ def repack(files: Sequence[Path], out_dir: Path, per_shard: int = 128) -> dict:
     }
     (out_dir / MANIFEST).write_text(json.dumps(manifest, indent=1), encoding="utf-8")
     return manifest
+
+
+def stage(source: Path, dest: Path, threads: int = 4) -> float:
+    """Copy a repacked dataset to a fast local disk and verify it. Returns MB/s.
+
+    Training reads small pieces from random places. The Kaggle input folder is slow at
+    that and left the GPUs waiting 82 to 93% of the time, but it reads whole files well.
+    """
+    manifest = json.loads((source / MANIFEST).read_text(encoding="utf-8"))
+    others = [p for p in source.glob("*.json") if p.name != MANIFEST]
+    size = sum((source / s["name"]).stat().st_size for s in manifest["shards"])
+    dest.mkdir(parents=True, exist_ok=True)
+    if shutil.disk_usage(dest).free < 1.02 * size:
+        raise OSError(f"{dest} needs {size / 1e9:.1f} GB of free space")
+
+    def copy(shard: dict) -> None:
+        digest = hashlib.sha256()
+        with open(source / shard["name"], "rb") as src, open(dest / shard["name"], "wb") as out:
+            while block := src.read(16 * 1024 * 1024):
+                digest.update(block)
+                out.write(block)
+        if digest.hexdigest() != shard["sha256"]:
+            raise ValueError(f"{shard['name']} is damaged: checksum differs from the manifest")
+
+    start = time.monotonic()
+    with ThreadPoolExecutor(threads) as pool:
+        list(pool.map(copy, manifest["shards"]))
+    # The manifest goes last, so an interrupted copy is never taken for a dataset.
+    for path in [*others, source / MANIFEST]:
+        shutil.copyfile(path, dest / path.name)
+    return size / 1e6 / max(time.monotonic() - start, 1e-9)
