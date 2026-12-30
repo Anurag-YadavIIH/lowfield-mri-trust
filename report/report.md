@@ -56,7 +56,8 @@ acquired lines only. Masks are random in one direction with a fully sampled cent
 - **Unrolled network:** 2.91 million parameters, six cascades, each with data consistency.
 
 Sensitivity maps come from the sampled centre alone, for every method. Each network is
-trained with three seeds on mixed 2x and 4x data.
+trained with three seeds on mixed 2x and 4x data, the U-Net for 50 epochs and the unrolled
+network for 41. That is what fits in seven hours on one Kaggle T4, with a maximum of 50.
 
 ### 2.4 Lesions, metrics and statistics
 

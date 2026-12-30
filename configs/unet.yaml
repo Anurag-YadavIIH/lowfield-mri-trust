@@ -1,4 +1,5 @@
-# Small image-domain U-Net. Size and epochs are provisional until the timing test.
+# Small image-domain U-Net. Epochs are at the planned maximum: 130 would fit in 7 hours
+# at the 95.2 slices/s measured on a Kaggle T4 (2026-12-31).
 name: unet
 model:
   kind: unet
@@ -8,6 +9,6 @@ masks:
   accelerations: [2, 4]
   center_fractions: [0.16, 0.08]
 train:
-  epochs: 30
+  epochs: 50
   batch_size: 4
   lr: 0.001

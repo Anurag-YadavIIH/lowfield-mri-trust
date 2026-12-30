@@ -1,4 +1,5 @@
-# Small unrolled network. Drop to 4 cascades if the timing test gives under 15 epochs.
+# Small unrolled network. 41 epochs fit in 7 hours at the 30.4 slices/s measured on a
+# Kaggle T4 (2026-12-31).
 name: unrolled
 model:
   kind: unrolled
@@ -9,6 +10,6 @@ masks:
   accelerations: [2, 4]
   center_fractions: [0.16, 0.08]
 train:
-  epochs: 30
+  epochs: 41
   batch_size: 4
   lr: 0.001
